@@ -17,7 +17,11 @@
   const dress = (cs, id) => ({ ...cs, id, title: `Caso inédito: ${A.THEMES[cs.theme].n.toLowerCase()}`, verse: NEWV[cs.seed % NEWV.length], motive: NEWM[cs.seed % NEWM.length] });
   let job = null;
   // nos dois níveis mais altos, sorteia entre números que já se sabe que montam rápido
-  const seedFor = l => { const s = self.SEEDS && SEEDS[l]; return s ? s[Math.floor(Math.random() * s.length)] : 1 + Math.floor(Math.random() * 899999); };
+  const seedFor = l => {
+    const all = self.SEEDS && SEEDS[l]; if (!all) return 1 + Math.floor(Math.random() * 899999);
+    const now = location.hash.slice(1), id = x => `novo-${l}-${x}`, fresh = all.filter(x => !st.done[id(x)] && id(x) !== now), s = fresh.length ? fresh : all.filter(x => id(x) !== now);
+    return s[Math.floor(Math.random() * s.length)];
+  };
   function make(level, seed, cb) {
     const id = `novo-${level}-${seed}`; if (st.made[id]) return cb(dress(st.made[id], id));
     $('wait').style.setProperty('--lv', COLOR[level][0]); $('wait').showModal();
@@ -53,7 +57,11 @@
     const p = st.last && st.play[st.last]; if (p && p.t > 0 && !st.done[st.last]) return { id: st.last, cont: true };
     return { id: (CASES.find(c => !st.done[c.id]) || CASES[0]).id };
   }
-  $('levels').addEventListener('click', e => { const b = e.target.closest('[data-new]'); if (b) location.hash = `novo-${b.dataset.new}-${seedFor(+b.dataset.new)}`; });
+  const about = ['Pistas diretas, mapa pequeno', 'Pistas diretas, mapa um pouco maior', 'Pistas que ligam uma pessoa à outra', 'Distâncias exatas e várias pistas cruzadas', 'Às vezes é preciso testar uma hipótese', 'Pistas vagas e várias hipóteses'];
+  $('pk').innerHTML = A.LEVELS.map((L, i) => `<button type="button" data-new="${i}" style="--lv:${COLOR[i][0]};--on:${COLOR[i][1]}"><b>${L.n}</b><i>${L.size} × ${L.size}</i><small>${about[i]}</small></button>`).join('');
+  for (const id of ['levels', 'pk']) $(id).addEventListener('click', e => { const b = e.target.closest('[data-new]'); if (b) location.hash = `novo-${b.dataset.new}-${seedFor(+b.dataset.new)}`; });
+  const pick = () => { $('pick').showModal(); $('pick').scrollTop = 0; };
+  $('gen').onclick = pick;
 
   /* ---------- jogo ---------- */
   let cs, geo, me, sel = -1, mode = 'put', undo = [], tip = null, bad = null, cur = -1, keys = false, fresh = -1, tick = 0;
@@ -189,7 +197,7 @@
     $('next').textContent = cs.id.startsWith('novo') ? 'Gerar outro caso' : 'Próximo caso'; $('won').showModal();
   }
   $('next').onclick = () => {
-    $('won').close(); if (cs.id.startsWith('novo')) { location.hash = `novo-${cs.lvl}-${seedFor(cs.lvl)}`; return; }
+    $('won').close(); if (cs.id.startsWith('novo')) return pick();
     const i = CASES.findIndex(c => c.id === cs.id), nx = [...CASES.slice(i + 1), ...CASES.slice(0, i)].find(c => !st.done[c.id]); location.hash = nx ? nx.id : '';
   };
   $('list').onclick = () => { $('won').close(); location.hash = ''; };
