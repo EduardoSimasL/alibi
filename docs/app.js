@@ -64,11 +64,11 @@
   $('gen').onclick = pick;
 
   /* ---------- jogo ---------- */
-  let cs, geo, me, sel = -1, mode = 'put', undo = [], tip = null, bad = null, cur = -1, keys = false, fresh = -1, tick = 0;
+  let cs, geo, me, sel = -1, mode = 'note', undo = [], tip = null, bad = null, cur = -1, keys = false, fresh = -1, tick = 0;
   const letter = p => A.name(cs, p)[0], lit = () => me.pos.filter(c => c >= 0).length;
 
   function open(c) {
-    cs = c; geo = A.geometry(cs); undo = []; sel = -1; mode = 'put'; tip = null; bad = null; cur = -1; fresh = -1;
+    cs = c; geo = A.geometry(cs); undo = []; sel = -1; mode = 'note'; tip = null; bad = null; cur = -1; fresh = -1;
     const old = st.play[cs.id], first = !old || !old.t;
     me = old && old.pos.length === cs.who.length && !(st.done[cs.id] && old.over) ? old : { pos: cs.who.map(() => -1), notes: {}, x: {}, t: 0, h: 0 };
     st.play[cs.id] = me; st.last = cs.id; save();
@@ -140,10 +140,12 @@
     if (sel < 0) return say('Escolha uma pessoa nas pistas primeiro.');
     if (mode === 'put' || long) return put(sel, c);
     if (there >= 0 || clash(c, -1) >= 0) return say('Esta casa já está descartada.');
-    snap(); const l = me.notes[c] || []; me.notes[c] = l.includes(sel) ? l.filter(p => p !== sel) : [...l, sel]; if (!me.notes[c].length) delete me.notes[c]; delete me.x[c]; save(); draw();
+    snap(); const l = me.notes[c] || []; me.notes[c] = l.includes(sel) ? l.filter(p => p !== sel) : [...l, sel]; if (!me.notes[c].length) delete me.notes[c]; delete me.x[c];
+    if (!st.held) { st.held = true; say('Anotado. Para colocar de vez, segure o dedo na casa.'); }
+    save(); draw();
   }
 
-  /* toque no mapa: um toque age; no modo riscar, arrastar risca várias casas; no rascunho, segurar coloca */
+  /* toque no mapa: um toque age; no modo riscar, arrastar risca várias casas; no rascunho e no colocar, segurar coloca */
   const map = $('map'); let drag = null, hold;
   const cellAt = e => { const b = map.getBoundingClientRect(), u = (cs.n * 100 + 20) / b.width, x = Math.floor(((e.clientX - b.left) * u - 10) / 100), y = Math.floor(((e.clientY - b.top) * u - 10) / 100); return x < 0 || y < 0 || x >= cs.n || y >= cs.n ? -1 : y * cs.n + x; };
   const strike = c => { if (c < 0 || geo.block[c] || me.pos.includes(c) || !!me.x[c] === drag.set) return; if (!drag.saved) { snap(); drag.saved = true; } if (drag.set) me.x[c] = 1; else delete me.x[c]; draw(); };
@@ -151,7 +153,7 @@
     if (e.button) return; const c = cellAt(e); keys = false; if (c < 0 || me.over) return; drag = { c, set: !me.x[c] };
     try { map.setPointerCapture(e.pointerId); } catch (x) { /* sem captura */ }
     if (mode === 'x') { if (geo.block[c] || me.pos.includes(c)) act(c); else strike(c); }
-    else if (mode === 'note') hold = setTimeout(() => { if (drag) { drag = null; act(c, true); } }, 480);
+    else hold = setTimeout(() => { if (drag) { drag = null; act(c, true); } }, 480);
   });
   map.addEventListener('pointermove', e => { if (!drag) return; const c = cellAt(e); if (mode === 'x') strike(c); else if (c !== drag.c) { clearTimeout(hold); drag = null; } });
   const up = e => { clearTimeout(hold); if (!drag) return; const d = drag; drag = null; if (mode === 'x') return save(); if (e.type === 'pointerup') act(d.c); };
@@ -163,7 +165,7 @@
     else if ((e.key === 'Enter' || e.key === ' ') && cur >= 0) { e.preventDefault(); if (mode === 'x') { drag = { set: !me.x[cur] }; strike(cur); drag = null; save(); } else act(cur); }
   });
 
-  $('cards').addEventListener('click', e => { const b = e.target.closest('.card'); if (!b || me.over) return; const p = +b.dataset.p; sel = sel === p ? -1 : p; if (mode === 'x') mode = 'put'; if (tip && tip.p !== p) tip = null; draw(); const f = document.querySelector(`.card[data-p="${p}"]`); if (f) f.focus({ preventScroll: true }); });
+  $('cards').addEventListener('click', e => { const b = e.target.closest('.card'); if (!b || me.over) return; const p = +b.dataset.p; sel = sel === p ? -1 : p; if (mode === 'x') mode = 'note'; if (tip && tip.p !== p) tip = null; draw(); const f = document.querySelector(`.card[data-p="${p}"]`); if (f) f.focus({ preventScroll: true }); });
   $('tools').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; mode = b.dataset.m; if (mode === 'x') sel = -1; draw(); });
   $('undo').onclick = () => { if (!undo.length) return; [me.pos, me.notes, me.x] = JSON.parse(undo.pop()); bad = null; tip = null; save(); draw(); };
   $('redo').onclick = () => { if (me.over) { delete st.play[cs.id]; return open(cs); } if (!lit() && !Object.keys(me.x).length && !Object.keys(me.notes).length) return say('O mapa já está limpo.'); snap(); me.pos = me.pos.map(() => -1); me.notes = {}; me.x = {}; sel = -1; bad = null; tip = null; save(); draw(); say('Mapa limpo. Desfazer traz tudo de volta.'); };
@@ -174,7 +176,7 @@
     const h = A.hint(cs, me.pos); if (!h) return say('Todos já estão no lugar certo.');
     me.h++; save(); $('side').scrollTop = 0; bad = null;
     if (h.wrong !== undefined) { const p = h.wrong; sel = -1; tip = { p, html: `<strong>${A.name(cs, p)}</strong> está fora do lugar. Releia a pista e compare com as outras.`, act: 'Tirar do mapa', cells: [me.pos[p]], run() { snap(); me.pos[p] = -1; sel = p; } }; }
-    else { const nm = A.name(cs, h.p), k = h.cells.length; sel = h.p; mode = 'put'; tip = { p: h.p, cells: h.cells, html: k === 1 ? `<strong>${nm}</strong> já tem lugar certo: só a casa marcada combina com a pista e com quem está no mapa.` : `Olhe para <strong>${nm}</strong>. Pela pista, restam as ${k} casas marcadas. ${esc(h.why)}`, act: 'Colocar para mim', run() { put(h.p, h.cell); } }; }
+    else { const nm = A.name(cs, h.p), k = h.cells.length; sel = h.p; if (mode === 'x') mode = 'note'; tip = { p: h.p, cells: h.cells, html: k === 1 ? `<strong>${nm}</strong> já tem lugar certo: só a casa marcada combina com a pista e com quem está no mapa.` : `Olhe para <strong>${nm}</strong>. Pela pista, restam as ${k} casas marcadas. ${esc(h.why)}`, act: 'Colocar para mim', run() { put(h.p, h.cell); } }; }
     draw();
   };
   $('tip').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; const t = tip; tip = null; if (b.dataset.t === 'act') t.run(); save(); draw(); });
@@ -213,7 +215,7 @@
       ['Onde dá para ficar', 'Cadeira, banco, sofá, cama, rede, tapete, toalha e esteira aceitam gente. Casa escurecida, com mesa, caixa ou planta, não aceita ninguém.', fig(all((x, y) => y === 0 && x === 0 || x === 2 && y === 2 ? '#c4b79c' : P) + gd + Art.sprite('planta') + `<g transform="translate(100 100)">${Art.sprite('cadeira')}</g><g transform="translate(200 200)">${Art.sprite('caixa')}</g>`)],
       ['Ao lado', 'É a casa vizinha, sem contar a diagonal, e sempre dentro do mesmo ambiente: parede separa. Canto é onde duas paredes se encontram.', fig(all(x => x === 2 ? Q : P) + gd + `<path d="M200 0V300" stroke="#1b1512" stroke-width="18"/><g transform="translate(100 100)">${Art.sprite('barril')}</g>` + [[100, 0], [0, 100], [100, 200]].map(a => `<circle cx="${a[0] + 50}" cy="${a[1] + 50}" r="20" fill="#2f8140"/>`).join('') + xx(200, 100))],
       ['Quem é o culpado', 'A vítima estava a sós com quem cometeu o crime. No ambiente dela há só mais uma pessoa: essa.', fig(all((x, y) => y > 0 && x < 2 ? '#ee9f98' : P) + gd + '<path d="M0 100H200V300" fill="none" stroke="#1b1512" stroke-width="18"/>' + Art.token('valdemar', 0, 100, 'V') + Art.token('firmino', 100, 200, 'F'))],
-      ['Ferramentas', 'Toque em uma pessoa e depois na casa. Rascunho anota possibilidades com a inicial. Riscar descarta casas, e dá para arrastar. Dica mostra o próximo passo.', fig(all(() => P) + gd + '<g font-family="Alfa Slab One,serif" font-size="58" text-anchor="middle"><text x="50" y="70" fill="#c5301f">A</text><text x="150" y="170" fill="#1c5fae">B</text><text x="250" y="70" fill="#c5301f">A</text></g>' + [[100, 0], [0, 200], [200, 200]].map(a => `<path d="M${a[0] + 25} ${a[1] + 25}l50 50m0 -50l-50 50" stroke="#c5301f" stroke-width="13"/>`).join(''))]
+      ['Ferramentas', 'Toque em uma pessoa e depois na casa: o Rascunho anota a inicial dela. Para colocar de vez, segure o dedo na casa ou use Colocar. Riscar descarta casas, e dá para arrastar.', fig(all(() => P) + gd + '<g font-family="Alfa Slab One,serif" font-size="58" text-anchor="middle"><text x="50" y="70" fill="#c5301f">A</text><text x="150" y="170" fill="#1c5fae">B</text><text x="250" y="70" fill="#c5301f">A</text></g>' + [[100, 0], [0, 200], [200, 200]].map(a => `<path d="M${a[0] + 25} ${a[1] + 25}l50 50m0 -50l-50 50" stroke="#c5301f" stroke-width="13"/>`).join(''))]
     ];
     $('rl').innerHTML = R.map(r => `<div class="rule">${r[2]}<div><h3>${r[0]}</h3><p>${r[1]}</p></div></div>`).join(''); if (!$('how').open) $('how').showModal(); $('how').scrollTop = 0;
   }

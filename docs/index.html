@@ -86,7 +86,7 @@ svg{display:block}
 .ico{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;padding:0}
 .ico svg{width:26px;height:26px}
 #stage{grid-area:map;display:grid;place-items:center;padding:0 8px 8px}
-#map{width:min(100%,calc(100dvh - 330px));min-width:min(100%,290px);aspect-ratio:1;background:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;font-family:"Zilla Slab",Rockwell,serif;font-weight:700}
+#map{width:min(100%,calc(100dvh - 330px));min-width:min(100%,290px);aspect-ratio:1;background:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-family:"Zilla Slab",Rockwell,serif;font-weight:700}
 #map:focus:not(:focus-visible){outline:0}
 #map .tk text{font-family:var(--slab);font-weight:400}
 #map .note{font-family:var(--slab);font-weight:400;paint-order:stroke;stroke:var(--paper);stroke-width:7;stroke-linejoin:round}
@@ -190,8 +190,8 @@ dialog .row{display:grid;gap:8px}
   <nav id="tools" aria-label="Ferramentas">
     <button class="btn" id="close" type="button" hidden>Fechar o caso</button>
     <div>
-      <button class="tool" data-m="put" type="button"><svg viewBox="0 0 26 26" fill="currentColor"><path d="M13 1C19 1 22 5 22 10C22 15 16 19 13 25C10 19 4 15 4 10C4 5 7 1 13 1ZM13 6a4 4 0 1 0 .01 0Z" fill-rule="evenodd"/></svg>Colocar</button>
       <button class="tool" data-m="note" type="button"><svg viewBox="0 0 26 26" fill="currentColor"><path d="M18 1L25 8L9 24L1 25L2 17ZM16 6L5 17.500L8.500 21L20 10Z" fill-rule="evenodd"/></svg>Rascunho</button>
+      <button class="tool" data-m="put" type="button"><svg viewBox="0 0 26 26" fill="currentColor"><path d="M13 1C19 1 22 5 22 10C22 15 16 19 13 25C10 19 4 15 4 10C4 5 7 1 13 1ZM13 6a4 4 0 1 0 .01 0Z" fill-rule="evenodd"/></svg>Colocar</button>
       <button class="tool" data-m="x" type="button"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="5.500"><path d="M4 4L22 22M22 4L4 22"/></svg>Riscar</button>
       <button class="tool" id="undo" type="button"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="4"><path d="M10 3L3 10l7 7M3 10h13a6.500 6.500 0 0 1 0 13H9"/></svg>Desfazer</button>
       <button class="tool" id="hint" type="button"><svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="4"><circle cx="10.500" cy="10.500" r="7.500"/><path d="M16 16l8 8"/></svg>Dica</button>
